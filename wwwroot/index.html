@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🎄 Таємний Санта 2026</title>
+    <style>
+        :root {
+            --bg-dark: #0b192c;
+            --card-bg: rgba(255, 255, 255, 0.96);
+            --red: #c81e1e;
+            --red-dark: #9b1c1c;
+            --gold: #d97706;
+            --green: #15803d;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #1e3a5f 0%, #091322 100%);
+            color: #1f2937;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 36px 14px 50px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Новорічна гірлянда зверху */
+        .garland {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 18px;
+            display: flex;
+            justify-content: space-around;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .bulb {
+            width: 12px;
+            height: 18px;
+            border-radius: 50%;
+            animation: glow 1.6s infinite alternate;
+        }
+        .bulb:nth-child(4n+1) { background: #ef4444; box-shadow: 0 2px 12px #ef4444; }
+        .bulb:nth-child(4n+2) { background: #f59e0b; box-shadow: 0 2px 12px #f59e0b; animation-delay: 0.4s; }
+        .bulb:nth-child(4n+3) { background: #10b981; box-shadow: 0 2px 12px #10b981; animation-delay: 0.8s; }
+        .bulb:nth-child(4n+4) { background: #3b82f6; box-shadow: 0 2px 12px #3b82f6; animation-delay: 1.2s; }
+
+        @keyframes glow {
+            from { opacity: 0.45; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1.1); }
+        }
+
+        /* Падаючий сніг */
+        .snowflake {
+            position: fixed;
+            top: -20px;
+            color: #fff;
+            user-select: none;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.8;
+            animation: fall linear infinite;
+        }
+        @keyframes fall {
+            to { transform: translateY(105vh) rotate(360deg); }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 22px;
+            padding: 28px 24px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            border: 2px solid rgba(255, 215, 0, 0.35);
+            position: relative;
+            z-index: 5;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0 0 6px;
+            font-size: 28px;
+            color: var(--red);
+            letter-spacing: -0.5px;
+        }
+        .subtitle {
+            color: #4b5563;
+            font-size: 14px;
+            margin: 0 0 20px;
+        }
+
+        .name-input {
+            width: 100%;
+            padding: 13px 14px;
+            border: 2px solid #d1d5db;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            transition: border-color 0.2s;
+        }
+        .name-input:focus {
+            outline: none;
+            border-color: var(--red);
+        }
+
+        .wish-grid-title {
+            text-align: left;
+            font-size: 13px;
+            font-weight: 700;
+            color: #374151;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* 10 комірок вішліста */
+        .wish-cells {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .wish-cell {
+            display: grid;
+            grid-template-columns: 26px 1fr 1fr;
+            gap: 6px;
+            align-items: center;
+            background: #f9fafb;
+            padding: 6px 8px;
+            border-radius: 10px;
+            border: 1px solid #e5e7eb;
+        }
+        .cell-num {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--red);
+            background: #fee2e2;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .wish-cell input {
+            width: 100%;
+            padding: 8px 9px;
+            border: 1px solid #d1d5db;
+            border-radius: 7px;
+            font-size: 13px;
+            background: #fff;
+        }
+        .wish-cell input:focus {
+            outline: none;
+            border-color: var(--gold);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+            color: #fff;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(220, 38, 38, 0.35);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 22px rgba(220, 38, 38, 0.45);
+        }
+        .btn-primary:disabled {
+            background: #9ca3af;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Екран очікування */
+        .waiting-box {
+            background: #fefce8;
+            border: 2px dashed #f59e0b;
+            border-radius: 16px;
+            padding: 24px 16px;
+            margin: 10px 0;
+        }
+        .spinner {
+            font-size: 40px;
+            display: inline-block;
+            animation: bounce 1.2s infinite alternate;
+        }
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-8px); }
+        }
+        .pill-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 14px;
+        }
+        .pill {
+            background: #dcfce7;
+            color: #166534;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        /* Кнопки вибору свого імені на жеребкуванні */
+        .player-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 16px 0;
+        }
+        .player-btn {
+            padding: 14px 10px;
+            border-radius: 12px;
+            border: 2px solid #e5e7eb;
+            background: #fff;
+            font-size: 16px;
+            font-weight: 700;
+            color: #1f2937;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .player-btn:hover:not(:disabled) {
+            border-color: var(--red);
+            background: #fef2f2;
+        }
+        .player-btn.selected {
+            border-color: var(--red);
+            background: var(--red);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(220, 38, 38, 0.3);
+        }
+        .player-btn.claimed {
+            background: #f3f4f6;
+            color: #9ca3af;
+            border-color: #e5e7eb;
+            text-decoration: line-through;
+            cursor: not-allowed;
+        }
+
+        /* Рулетка анімації */
+        .roulette-box {
+            background: linear-gradient(135deg, #fef2f2, #fffbeb);
+            border: 2px solid #f59e0b;
+            border-radius: 16px;
+            padding: 28px 16px;
+            margin: 16px 0;
+        }
+        .roulette-name {
+            font-size: 32px;
+            font-weight: 900;
+            color: var(--red);
+            min-height: 44px;
+            letter-spacing: 0.5px;
+        }
+
+        /* Результат і колонка бажань */
+        .result-card {
+            background: #fef2f2;
+            border: 2px dashed var(--red);
+            border-radius: 16px;
+            padding: 20px 16px;
+            margin-top: 12px;
+            animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.85); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .target-title {
+            font-size: 30px;
+            font-weight: 900;
+            color: var(--red);
+            margin: 6px 0 16px;
+        }
+
+        .wishlist-column {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            text-align: left;
+        }
+        .wish-item-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #fff;
+            border: 1px solid #fecaca;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        .wish-item-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: #1f2937;
+            word-break: break-word;
+        }
+        .wish-index {
+            color: var(--red);
+            font-weight: 800;
+        }
+        .wish-open-btn {
+            background: var(--green);
+            color: #fff;
+            text-decoration: none;
+            padding: 6px 11px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .wish-open-btn:hover { background: #166534; }
+
+        .error-msg {
+            color: #dc2626;
+            background: #fee2e2;
+            padding: 9px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="garland" id="garland"></div>
+
+<div class="card">
+    <h1>🎅 Таємний Санта</h1>
+
+    <!-- ЕКРАН 1: Заповнення імені та 10 комірок вішліста -->
+    <div id="view-register">
+        <p class="subtitle">Впиши своє ім'я та заповни бажання (можна з посиланнями)</p>
+
+        <input type="text" id="regName" class="name-input" placeholder="Твоє ім'я (наприклад: Оля)" />
+
+        <div class="wish-grid-title">
+            <span>🎁 Твій вішліст (до 10 речей):</span>
+            <span style="color:#6b7280; font-weight:400;">назва + лінк</span>
+        </div>
+
+        <div class="wish-cells" id="wishCells"></div>
+
+        <div id="regError" class="error-msg hidden"></div>
+        <button class="btn-primary" onclick="registerPlayer()">Зберегти та приєднатися 🎄</button>
+    </div>
+
+    <!-- ЕКРАН 2: Очікування на інших учасників -->
+    <div id="view-waiting" class="hidden">
+        <div class="waiting-box">
+            <div class="spinner">🎄</div>
+            <h3 style="margin: 10px 0 6px; color: #92400e;">Твій вішліст збережено!</h3>
+            <p style="margin: 0; font-size: 14px; color: #78350f;" id="waitingText">
+                Очікуємо на інших учасників...
+            </p>
+            <div class="pill-list" id="registeredPills"></div>
+        </div>
+        <p style="font-size: 12px; color: #6b7280; margin-top: 12px;">
+            Сторінка оновиться автоматично, щойно всі 4 заповнять свої бажання ✨
+        </p>
+    </div>
+
+    <!-- ЕКРАН 3: Вибір свого імені зі списку -->
+    <div id="view-draw" class="hidden">
+        <p class="subtitle">Усі в зборі! Натисни на <b>своє ім'я</b> зі списку, щоб витягнути підопічного:</p>
+
+        <div class="player-buttons" id="playerButtons"></div>
+
+        <div id="drawError" class="error-msg hidden"></div>
+        <button class="btn-primary" id="spinBtn" onclick="startSpin()" disabled>
+            🎲 Крутити та дізнатися підопічного!
+        </button>
+    </div>
+
+    <!-- ЕКРАН 4: Анімація випадіння (рулетка) -->
+    <div id="view-roulette" class="hidden">
+        <p class="subtitle">Обираємо, кому ти готуватимеш подарунок...</p>
+        <div class="roulette-box">
+            <div style="font-size: 36px; margin-bottom: 8px;">🎁</div>
+            <div class="roulette-name" id="rouletteName">...</div>
+        </div>
+    </div>
+
+    <!-- ЕКРАН 5: Фінальний результат + колонка бажань -->
+    <div id="view-result" class="hidden">
+        <div class="result-card">
+            <div style="font-size: 15px; color: #4b5563;" id="resultGreeting"></div>
+            <div style="font-size: 13px; color: #6b7280; margin-top: 2px;">Ти даруєш подарунок:</div>
+            <div class="target-title" id="resultTarget"></div>
+
+            <div style="text-align: left; font-size: 13px; font-weight: 800; color: #991b1b; margin-bottom: 8px; text-transform: uppercase;">
+                📝 Список бажань:
+            </div>
+            <div class="wishlist-column" id="resultWishlist"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let myRegisteredName = sessionStorage.getItem('santa_my_name') || "";
+    let selectedDrawName = "";
+    let hasFinishedDraw = false;
+    let allPlayerNames = [];
+
+    // Генеруємо гірлянду та сніжинки
+    function initDecorations() {
+        const garland = document.getElementById('garland');
+        for (let i = 0; i < 22; i++) {
+            const b = document.createElement('div');
+            b.className = 'bulb';
+            garland.appendChild(b);
+        }
+
+        const flakes = ['❄', '❅', '❆', '•'];
+        for (let i = 0; i < 28; i++) {
+            const s = document.createElement('div');
+            s.className = 'snowflake';
+            s.textContent = flakes[i % flakes.length];
+            s.style.left = Math.random() * 100 + 'vw';
+            s.style.fontSize = (10 + Math.random() * 14) + 'px';
+            s.style.animationDuration = (5 + Math.random() * 8) + 's';
+            s.style.animationDelay = (Math.random() * 5) + 's';
+            document.body.appendChild(s);
+        }
+    }
+
+    // Генеруємо 10 комірок вішліста
+    function initWishCells() {
+        const container = document.getElementById('wishCells');
+        for (let i = 1; i <= 10; i++) {
+            const row = document.createElement('div');
+            row.className = 'wish-cell';
+            row.innerHTML = `
+                <div class="cell-num">${i}</div>
+                <input type="text" class="w-title" placeholder="Що хочеш..." />
+                <input type="url" class="w-url" placeholder="Посилання (https://...)" />
+            `;
+            container.appendChild(row);
+        }
+    }
+
+    initDecorations();
+    initWishCells();
+
+    function showOnly(viewId) {
+        ['view-register', 'view-waiting', 'view-draw', 'view-roulette', 'view-result'].forEach(id => {
+            document.getElementById(id).classList.toggle('hidden', id !== viewId);
+        });
+    }
+
+    // Реєстрація учасника
+    async function registerPlayer() {
+        const name = document.getElementById('regName').value.trim();
+        const errBox = document.getElementById('regError');
+        errBox.classList.add('hidden');
+
+        const wishlist = [];
+        document.querySelectorAll('.wish-cell').forEach(cell => {
+            const title = cell.querySelector('.w-title').value;
+            const url = cell.querySelector('.w-url').value;
+            if (title.trim() || url.trim()) {
+                wishlist.push({ title, url });
+            }
+        });
+
+        const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, wishlist })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+            errBox.textContent = data.error;
+            errBox.classList.remove('hidden');
+            return;
+        }
+
+        myRegisteredName = data.name;
+        sessionStorage.setItem('santa_my_name', myRegisteredName);
+        pollStatus();
+    }
+
+    // Автооновлення стану гри
+    async function pollStatus() {
+        if (hasFinishedDraw) return;
+
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        allPlayerNames = data.players.map(p => p.name);
+
+        // Якщо ще не всі 4 зареєструвалися
+        if (!data.allReady) {
+            if (myRegisteredName) {
+                showOnly('view-waiting');
+                document.getElementById('waitingText').textContent =
+                    `Записалось: ${data.registeredCount} з ${data.maxPlayers}. Чекаємо ще на ${data.maxPlayers - data.registeredCount}...`;
+
+                const pills = document.getElementById('registeredPills');
+                pills.innerHTML = data.players.map(p => `<span class="pill">✓ ${p.name}</span>`).join('');
+            } else {
+                showOnly('view-register');
+            }
+            return;
+        }
+
+        // Якщо всі 4 в зборі — перемикаємо на вибір імені зі списку
+        if (document.getElementById('view-roulette').classList.contains('hidden')) {
+            showOnly('view-draw');
+            renderPlayerButtons(data.players);
+        }
+    }
+
+    function renderPlayerButtons(players) {
+        const container = document.getElementById('playerButtons');
+        container.innerHTML = "";
+
+        players.forEach(p => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'player-btn';
+
+            if (p.claimed) {
+                btn.classList.add('claimed');
+                btn.disabled = true;
+                btn.textContent = `${p.name} (вже витягнув)`;
+                if (selectedDrawName === p.name) {
+                    selectedDrawName = "";
+                    document.getElementById('spinBtn').disabled = true;
+                }
+            } else {
+                btn.textContent = p.name;
+                // Якщо ми запам'ятали ім'я з реєстрації у цій вкладці — автоматично підсвічуємо його
+                if (!selectedDrawName && myRegisteredName.toLowerCase() === p.name.toLowerCase()) {
+                    selectedDrawName = p.name;
+                }
+                if (selectedDrawName === p.name) {
+                    btn.classList.add('selected');
+                    document.getElementById('spinBtn').disabled = false;
+                }
+                btn.onclick = () => {
+                    selectedDrawName = p.name;
+                    document.getElementById('spinBtn').disabled = false;
+                    renderPlayerButtons(players);
+                };
+            }
+
+            container.appendChild(btn);
+        });
+    }
+
+    // Анімація рулетки + запит до сервера
+    async function startSpin() {
+        if (!selectedDrawName) return;
+
+        const errBox = document.getElementById('drawError');
+        errBox.classList.add('hidden');
+
+        // Спочатку фіксуємо вибір на сервері, щоб ніхто інший не встиг натиснути це ім'я
+        const res = await fetch('/api/draw', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: selectedDrawName })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+            errBox.textContent = data.error;
+            errBox.classList.remove('hidden');
+            pollStatus();
+            return;
+        }
+
+        hasFinishedDraw = true;
+        showOnly('view-roulette');
+
+        // Запускаємо красивий перебір імен (2.6 секунди)
+        const rouletteEl = document.getElementById('rouletteName');
+        const candidates = allPlayerNames.filter(n => n !== data.name);
+        let step = 0;
+
+        const spinInterval = setInterval(() => {
+            rouletteEl.textContent = candidates[step % candidates.length];
+            step++;
+        }, 110);
+
+        setTimeout(() => {
+            clearInterval(spinInterval);
+            showFinalResult(data);
+        }, 2600);
+    }
+
+    function showFinalResult(data) {
+        showOnly('view-result');
+        document.getElementById('resultGreeting').textContent = `Привіт, ${data.name}!`;
+        document.getElementById('resultTarget').textContent = `🎁 ${data.target}`;
+
+        const listEl = document.getElementById('resultWishlist');
+        listEl.innerHTML = "";
+
+        data.wishlist.forEach((item, index) => {
+            const row = document.createElement('div');
+            row.className = 'wish-item-row';
+
+            const left = document.createElement('div');
+            left.className = 'wish-item-left';
+            left.innerHTML = `<span class="wish-index">${index + 1}.</span> <span>${item.title}</span>`;
+            row.appendChild(left);
+
+            if (item.url) {
+                const link = document.createElement('a');
+                link.className = 'wish-open-btn';
+                link.href = item.url;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = 'Посилання ↗';
+                row.appendChild(link);
+            }
+
+            listEl.appendChild(row);
+        });
+    }
+
+    pollStatus();
+    setInterval(pollStatus, 2000);
+</script>
+
+</body>
+</html>
