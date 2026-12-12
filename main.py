@@ -1,4 +1,6 @@
 import random
+import urllib.request
+import json
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
@@ -6,9 +8,9 @@ from pydantic import BaseModel
 
 app = FastAPI()
 
+FIREBASE_URL = "https://secret-santa-964ac-default-rtdb.europe-west1.firebasedatabase.app"
+
 MAX_PLAYERS = 4
-players: dict[str, dict] = {}
-pairs_generated = False
 
 
 class WishItem(BaseModel):
@@ -23,6 +25,30 @@ class RegisterRequest(BaseModel):
 
 class DrawRequest(BaseModel):
     name: str
+
+
+def load_state() -> dict:
+    try:
+        req = urllib.request.urlopen(f"{FIREBASE_URL}/santa_state.json", timeout=5)
+        data = json.loads(req.read().decode("utf-8"))
+        if not data:
+            return {"players": {}, "pairs_generated": False}
+        if "players" not in data:
+            data["players"] = {}
+        return data
+    except Exception:
+        return {"players": {}, "pairs_generated": False}
+
+
+def save_state(state: dict):
+    body = json.dumps(state).encode("utf-8")
+    req = urllib.request.Request(
+        f"{FIREBASE_URL}/santa_state.json",
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="PUT",
+    )
+    urllib.request.urlopen(req, timeout=5)
 
 
 def normalize_url(url: str) -> str:
@@ -42,6 +68,8 @@ def index():
 
 @app.get("/api/status")
 def get_status():
+    state = load_state()
+    players = state.get("players", {})
     ordered = sorted(players.values(), key=lambda p: p["order"])
     player_list = [{"name": p["name"], "claimed": p["claimed"]} for p in ordered]
     return {
@@ -54,8 +82,6 @@ def get_status():
 
 @app.post("/api/register")
 def register_player(req: RegisterRequest):
-    global pairs_generated
-
     name = req.name.strip()
     if not name:
         raise HTTPException(status_code=400, detail="Впиши своє ім'я!")
@@ -73,7 +99,10 @@ def register_player(req: RegisterRequest):
     if not valid_items:
         raise HTTPException(status_code=400, detail="Заповни хоча б одну комірку бажань!")
 
+    state = load_state()
+    players = state.get("players", {})
     key = name.lower()
+
     if len(players) >= MAX_PLAYERS:
         raise HTTPException(status_code=400, detail="Усі 4 місця вже зайняті!")
 
@@ -88,21 +117,25 @@ def register_player(req: RegisterRequest):
         "claimed": False,
     }
 
-    if len(players) == MAX_PLAYERS and not pairs_generated:
+    if len(players) == MAX_PLAYERS and not state.get("pairs_generated"):
         keys = list(players.keys())
         random.shuffle(keys)
         for i, k in enumerate(keys):
             players[k]["target_key"] = keys[(i + 1) % len(keys)]
-        pairs_generated = True
+        state["pairs_generated"] = True
 
+    state["players"] = players
+    save_state(state)
     return {"name": name}
 
 
 @app.post("/api/draw")
 def draw_santa(req: DrawRequest):
-    if not pairs_generated:
+    state = load_state()
+    if not state.get("pairs_generated"):
         raise HTTPException(status_code=400, detail="Ще не всі 4 учасники заповнили вішлісти!")
 
+    players = state.get("players", {})
     key = req.name.strip().lower()
     if key not in players:
         raise HTTPException(status_code=400, detail="Учасника не знайдено.")
@@ -112,8 +145,9 @@ def draw_santa(req: DrawRequest):
         raise HTTPException(status_code=400, detail=f"Для імені «{record['name']}» вже витягнули підопічного!")
 
     record["claimed"] = True
-    target = players[record["target_key"]]
+    save_state(state)
 
+    target = players[record["target_key"]]
     return {
         "name": record["name"],
         "target": target["name"],
