@@ -94,7 +94,7 @@
         .subtitle {
             color: #4b5563;
             font-size: 14px;
-            margin: 0 0 20px;
+            margin: 0 0 18px;
         }
 
         .name-input {
@@ -120,6 +120,16 @@
             margin-bottom: 10px;
             display: flex;
             justify-content: space-between;
+            align-items: center;
+        }
+
+        .autosave-badge {
+            font-size: 11px;
+            font-weight: 600;
+            color: #15803d;
+            background: #dcfce7;
+            padding: 3px 8px;
+            border-radius: 12px;
         }
 
         /* 10 комірок вішліста */
@@ -127,7 +137,7 @@
             display: flex;
             flex-direction: column;
             gap: 8px;
-            margin-bottom: 18px;
+            margin-bottom: 16px;
         }
         .wish-cell {
             display: grid;
@@ -164,6 +174,28 @@
             border-color: var(--gold);
         }
 
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-draft {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #d97706;
+            border-radius: 12px;
+            background: #fffbeb;
+            color: #92400e;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .btn-draft:hover {
+            background: #fef3c7;
+        }
+
         .btn-primary {
             width: 100%;
             padding: 14px;
@@ -185,6 +217,16 @@
             background: #9ca3af;
             box-shadow: none;
             cursor: not-allowed;
+        }
+
+        .draft-toast {
+            font-size: 13px;
+            font-weight: 600;
+            color: #15803d;
+            background: #dcfce7;
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
         }
 
         /* Екран очікування */
@@ -355,19 +397,28 @@
 
     <!-- ЕКРАН 1: Заповнення імені та 10 комірок вішліста -->
     <div id="view-register">
-        <p class="subtitle">Впиши своє ім'я та заповни бажання (можна з посиланнями)</p>
+        <p class="subtitle">Впиши своє ім'я та додавай бажання, поки шукаєш подарунки — усе автоматично зберігається</p>
 
-        <input type="text" id="regName" class="name-input" placeholder="Твоє ім'я (наприклад: Оля)" />
+        <input type="text" id="regName" class="name-input" placeholder="Твоє ім'я (наприклад: Оля)" oninput="saveDraftToLocal(false)" />
 
         <div class="wish-grid-title">
             <span>🎁 Твій вішліст (до 10 речей):</span>
-            <span style="color:#6b7280; font-weight:400;">назва + лінк</span>
+            <span class="autosave-badge" id="autosaveBadge">✓ Чернетка активна</span>
         </div>
 
         <div class="wish-cells" id="wishCells"></div>
 
+        <div id="draftToast" class="draft-toast hidden">💾 Чернетку збережено! Можеш спокійно шукати далі або оновлювати вкладку.</div>
         <div id="regError" class="error-msg hidden"></div>
-        <button class="btn-primary" onclick="registerPlayer()">Зберегти та приєднатися 🎄</button>
+
+        <div class="btn-group">
+            <button type="button" class="btn-draft" onclick="saveDraftToLocal(true)">
+                💾 Це ще не все, зберегти чернетку
+            </button>
+            <button type="button" class="btn-primary" onclick="registerPlayer()">
+                ✅ Точно вирішив(ла) — відправити фінальний список 🎄
+            </button>
+        </div>
     </div>
 
     <!-- ЕКРАН 2: Очікування на інших учасників -->
@@ -422,12 +473,12 @@
 </div>
 
 <script>
-    let myRegisteredName = sessionStorage.getItem('santa_my_name') || "";
+    const DRAFT_KEY = 'santa_wishlist_draft_v1';
+    let myRegisteredName = localStorage.getItem('santa_my_name') || "";
     let selectedDrawName = "";
     let hasFinishedDraw = false;
     let allPlayerNames = [];
 
-    // Генеруємо гірлянду та сніжинки
     function initDecorations() {
         const garland = document.getElementById('garland');
         for (let i = 0; i < 22; i++) {
@@ -449,7 +500,6 @@
         }
     }
 
-    // Генеруємо 10 комірок вішліста
     function initWishCells() {
         const container = document.getElementById('wishCells');
         for (let i = 1; i <= 10; i++) {
@@ -457,15 +507,60 @@
             row.className = 'wish-cell';
             row.innerHTML = `
                 <div class="cell-num">${i}</div>
-                <input type="text" class="w-title" placeholder="Що хочеш..." />
-                <input type="url" class="w-url" placeholder="Посилання (https://...)" />
+                <input type="text" class="w-title" placeholder="Що хочеш..." oninput="saveDraftToLocal(false)" />
+                <input type="url" class="w-url" placeholder="Посилання (https://...)" oninput="saveDraftToLocal(false)" />
             `;
             container.appendChild(row);
         }
     }
 
+    // Збереження чернетки в пам'ять браузера (працює і автоматично, і при натисканні кнопки)
+    function saveDraftToLocal(showNotification) {
+        const name = document.getElementById('regName').value;
+        const cells = [];
+        document.querySelectorAll('.wish-cell').forEach(cell => {
+            cells.push({
+                title: cell.querySelector('.w-title').value,
+                url: cell.querySelector('.w-url').value
+            });
+        });
+
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ name, cells }));
+
+        const badge = document.getElementById('autosaveBadge');
+        badge.textContent = '✓ Збережено в чернетку';
+
+        if (showNotification) {
+            const toast = document.getElementById('draftToast');
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3500);
+        }
+    }
+
+    // Відновлення чернетки при відкритті або оновленні сторінки
+    function restoreDraftFromLocal() {
+        const raw = localStorage.getItem(DRAFT_KEY);
+        if (!raw) return;
+        try {
+            const draft = JSON.parse(raw);
+            if (draft.name) {
+                document.getElementById('regName').value = draft.name;
+            }
+            if (Array.isArray(draft.cells)) {
+                const cellNodes = document.querySelectorAll('.wish-cell');
+                draft.cells.forEach((item, idx) => {
+                    if (cellNodes[idx]) {
+                        cellNodes[idx].querySelector('.w-title').value = item.title || '';
+                        cellNodes[idx].querySelector('.w-url').value = item.url || '';
+                    }
+                });
+            }
+        } catch (e) {}
+    }
+
     initDecorations();
     initWishCells();
+    restoreDraftFromLocal();
 
     function showOnly(viewId) {
         ['view-register', 'view-waiting', 'view-draw', 'view-roulette', 'view-result'].forEach(id => {
@@ -473,7 +568,7 @@
         });
     }
 
-    // Реєстрація учасника
+    // Фінальна відправка на сервер
     async function registerPlayer() {
         const name = document.getElementById('regName').value.trim();
         const errBox = document.getElementById('regError');
@@ -488,6 +583,20 @@
             }
         });
 
+        if (!name) {
+            errBox.textContent = "Впиши своє ім'я перед відправкою!";
+            errBox.classList.remove('hidden');
+            return;
+        }
+        if (wishlist.length === 0) {
+            errBox.textContent = "Заповни хоча б одну комірку бажань!";
+            errBox.classList.remove('hidden');
+            return;
+        }
+
+        const confirmed = confirm("Точно відправити фінальний список? Після цього змінити бажання вже не вийде.");
+        if (!confirmed) return;
+
         const res = await fetch('/api/register', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -496,17 +605,18 @@
 
         const data = await res.json();
         if (!res.ok) {
-            errBox.textContent = data.error;
+            errBox.textContent = data.detail || data.error || "Помилка реєстрації";
             errBox.classList.remove('hidden');
             return;
         }
 
+        // Очищаємо чернетку і запам'ятовуємо, що цей гравець уже фіналізував список
+        localStorage.removeItem(DRAFT_KEY);
         myRegisteredName = data.name;
-        sessionStorage.setItem('santa_my_name', myRegisteredName);
+        localStorage.setItem('santa_my_name', myRegisteredName);
         pollStatus();
     }
 
-    // Автооновлення стану гри
     async function pollStatus() {
         if (hasFinishedDraw) return;
 
@@ -514,9 +624,14 @@
         const data = await res.json();
         allPlayerNames = data.players.map(p => p.name);
 
-        // Якщо ще не всі 4 зареєструвалися
+        // Якщо сервер перезапускали (гра скинулась на 0), а в браузері лишилось старе ім'я — чистимо його
+        if (data.registeredCount === 0 && myRegisteredName) {
+            myRegisteredName = "";
+            localStorage.removeItem('santa_my_name');
+        }
+
         if (!data.allReady) {
-            if (myRegisteredName) {
+            if (myRegisteredName && data.players.some(p => p.name.toLowerCase() === myRegisteredName.toLowerCase())) {
                 showOnly('view-waiting');
                 document.getElementById('waitingText').textContent =
                     `Записалось: ${data.registeredCount} з ${data.maxPlayers}. Чекаємо ще на ${data.maxPlayers - data.registeredCount}...`;
@@ -529,7 +644,6 @@
             return;
         }
 
-        // Якщо всі 4 в зборі — перемикаємо на вибір імені зі списку
         if (document.getElementById('view-roulette').classList.contains('hidden')) {
             showOnly('view-draw');
             renderPlayerButtons(data.players);
@@ -555,7 +669,6 @@
                 }
             } else {
                 btn.textContent = p.name;
-                // Якщо ми запам'ятали ім'я з реєстрації у цій вкладці — автоматично підсвічуємо його
                 if (!selectedDrawName && myRegisteredName.toLowerCase() === p.name.toLowerCase()) {
                     selectedDrawName = p.name;
                 }
@@ -574,14 +687,12 @@
         });
     }
 
-    // Анімація рулетки + запит до сервера
     async function startSpin() {
         if (!selectedDrawName) return;
 
         const errBox = document.getElementById('drawError');
         errBox.classList.add('hidden');
 
-        // Спочатку фіксуємо вибір на сервері, щоб ніхто інший не встиг натиснути це ім'я
         const res = await fetch('/api/draw', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -590,7 +701,7 @@
 
         const data = await res.json();
         if (!res.ok) {
-            errBox.textContent = data.error;
+            errBox.textContent = data.detail || data.error || "Помилка жеребкування";
             errBox.classList.remove('hidden');
             pollStatus();
             return;
@@ -599,7 +710,6 @@
         hasFinishedDraw = true;
         showOnly('view-roulette');
 
-        // Запускаємо красивий перебір імен (2.6 секунди)
         const rouletteEl = document.getElementById('rouletteName');
         const candidates = allPlayerNames.filter(n => n !== data.name);
         let step = 0;
