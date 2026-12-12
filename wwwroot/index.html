@@ -29,7 +29,6 @@
             position: relative;
         }
 
-        /* Новорічна гірлянда зверху */
         .garland {
             position: fixed;
             top: 0;
@@ -57,7 +56,6 @@
             to { opacity: 1; transform: scale(1.1); }
         }
 
-        /* Падаючий сніг */
         .snowflake {
             position: fixed;
             top: -20px;
@@ -132,7 +130,6 @@
             border-radius: 12px;
         }
 
-        /* 10 комірок вішліста */
         .wish-cells {
             display: flex;
             flex-direction: column;
@@ -192,9 +189,7 @@
             cursor: pointer;
             transition: background 0.15s;
         }
-        .btn-draft:hover {
-            background: #fef3c7;
-        }
+        .btn-draft:hover { background: #fef3c7; }
 
         .btn-primary {
             width: 100%;
@@ -229,7 +224,6 @@
             margin-bottom: 10px;
         }
 
-        /* Екран очікування */
         .waiting-box {
             background: #fefce8;
             border: 2px dashed #f59e0b;
@@ -262,7 +256,6 @@
             font-weight: 700;
         }
 
-        /* Кнопки вибору свого імені на жеребкуванні */
         .player-buttons {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -298,7 +291,6 @@
             cursor: not-allowed;
         }
 
-        /* Рулетка анімації */
         .roulette-box {
             background: linear-gradient(135deg, #fef2f2, #fffbeb);
             border: 2px solid #f59e0b;
@@ -314,7 +306,6 @@
             letter-spacing: 0.5px;
         }
 
-        /* Результат і колонка бажань */
         .result-card {
             background: #fef2f2;
             border: 2px dashed var(--red);
@@ -395,7 +386,6 @@
 <div class="card">
     <h1>🎅 Таємний Санта</h1>
 
-    <!-- ЕКРАН 1: Заповнення імені та 10 комірок вішліста -->
     <div id="view-register">
         <p class="subtitle">Впиши своє ім'я та додавай бажання, поки шукаєш подарунки — усе автоматично зберігається</p>
 
@@ -415,13 +405,12 @@
             <button type="button" class="btn-draft" onclick="saveDraftToLocal(true)">
                 💾 Це ще не все, зберегти чернетку
             </button>
-            <button type="button" class="btn-primary" onclick="registerPlayer()">
-                ✅ Точно вирішив(ла) — відправити фінальний список 🎄
+            <button type="button" class="btn-primary" id="submitRegBtn" onclick="registerPlayer()">
+                ✅ Точно вирішила — відправити фінальний список 🎄
             </button>
         </div>
     </div>
 
-    <!-- ЕКРАН 2: Очікування на інших учасників -->
     <div id="view-waiting" class="hidden">
         <div class="waiting-box">
             <div class="spinner">🎄</div>
@@ -436,7 +425,6 @@
         </p>
     </div>
 
-    <!-- ЕКРАН 3: Вибір свого імені зі списку -->
     <div id="view-draw" class="hidden">
         <p class="subtitle">Усі в зборі! Натисни на <b>своє ім'я</b> зі списку, щоб витягнути підопічного:</p>
 
@@ -448,7 +436,6 @@
         </button>
     </div>
 
-    <!-- ЕКРАН 4: Анімація випадіння (рулетка) -->
     <div id="view-roulette" class="hidden">
         <p class="subtitle">Обираємо, кому ти готуватимеш подарунок...</p>
         <div class="roulette-box">
@@ -457,7 +444,6 @@
         </div>
     </div>
 
-    <!-- ЕКРАН 5: Фінальний результат + колонка бажань -->
     <div id="view-result" class="hidden">
         <div class="result-card">
             <div style="font-size: 15px; color: #4b5563;" id="resultGreeting"></div>
@@ -473,7 +459,10 @@
 </div>
 
 <script>
-    const DRAFT_KEY = 'santa_wishlist_draft_v1';
+    const DB_URL = "https://secret-santa-964ac-default-rtdb.europe-west1.firebasedatabase.app/santa_state.json";
+    const MAX_PLAYERS = 4;
+    const DRAFT_KEY = 'santa_wishlist_draft_v2';
+
     let myRegisteredName = localStorage.getItem('santa_my_name') || "";
     let selectedDrawName = "";
     let hasFinishedDraw = false;
@@ -514,7 +503,6 @@
         }
     }
 
-    // Збереження чернетки в пам'ять браузера (працює і автоматично, і при натисканні кнопки)
     function saveDraftToLocal(showNotification) {
         const name = document.getElementById('regName').value;
         const cells = [];
@@ -526,9 +514,7 @@
         });
 
         localStorage.setItem(DRAFT_KEY, JSON.stringify({ name, cells }));
-
-        const badge = document.getElementById('autosaveBadge');
-        badge.textContent = '✓ Збережено в чернетку';
+        document.getElementById('autosaveBadge').textContent = '✓ Збережено в чернетку';
 
         if (showNotification) {
             const toast = document.getElementById('draftToast');
@@ -537,15 +523,12 @@
         }
     }
 
-    // Відновлення чернетки при відкритті або оновленні сторінки
     function restoreDraftFromLocal() {
         const raw = localStorage.getItem(DRAFT_KEY);
         if (!raw) return;
         try {
             const draft = JSON.parse(raw);
-            if (draft.name) {
-                document.getElementById('regName').value = draft.name;
-            }
+            if (draft.name) document.getElementById('regName').value = draft.name;
             if (Array.isArray(draft.cells)) {
                 const cellNodes = document.querySelectorAll('.wish-cell');
                 draft.cells.forEach((item, idx) => {
@@ -558,6 +541,29 @@
         } catch (e) {}
     }
 
+    function normalizeUrl(url) {
+        const trimmed = (url || "").trim();
+        if (!trimmed) return "";
+        if (!/^https?:\/\//i.test(trimmed)) return "https://" + trimmed;
+        return trimmed;
+    }
+
+    async function loadFirebaseState() {
+        const res = await fetch(DB_URL);
+        const data = await res.json();
+        if (!data) return { players: {}, pairs_generated: false };
+        if (!data.players) data.players = {};
+        return data;
+    }
+
+    async function saveFirebaseState(state) {
+        await fetch(DB_URL, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(state)
+        });
+    }
+
     initDecorations();
     initWishCells();
     restoreDraftFromLocal();
@@ -568,18 +574,21 @@
         });
     }
 
-    // Фінальна відправка на сервер
     async function registerPlayer() {
         const name = document.getElementById('regName').value.trim();
         const errBox = document.getElementById('regError');
+        const submitBtn = document.getElementById('submitRegBtn');
         errBox.classList.add('hidden');
 
         const wishlist = [];
         document.querySelectorAll('.wish-cell').forEach(cell => {
-            const title = cell.querySelector('.w-title').value;
-            const url = cell.querySelector('.w-url').value;
-            if (title.trim() || url.trim()) {
-                wishlist.push({ title, url });
+            const title = cell.querySelector('.w-title').value.trim();
+            const url = cell.querySelector('.w-url').value.trim();
+            if (title || url) {
+                wishlist.push({
+                    title: title || "Подарунок за посиланням",
+                    url: normalizeUrl(url)
+                });
             }
         });
 
@@ -594,60 +603,89 @@
             return;
         }
 
-        const confirmed = confirm("Точно відправити фінальний список? Після цього змінити бажання вже не вийде.");
-        if (!confirmed) return;
+        if (!confirm("Точно відправити фінальний список? Після цього змінити бажання вже не вийде.")) return;
 
-        const res = await fetch('/api/register', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, wishlist })
-        });
+        submitBtn.disabled = true;
+        try {
+            const state = await loadFirebaseState();
+            const players = state.players;
+            const key = name.toLowerCase();
 
-        const data = await res.json();
-        if (!res.ok) {
-            errBox.textContent = data.detail || data.error || "Помилка реєстрації";
+            if (Object.keys(players).length >= MAX_PLAYERS) {
+                throw new Error("Усі 4 місця вже зайняті!");
+            }
+            if (players[key]) {
+                throw new Error(`Ім'я «${name}» вже зайняте! Додай прізвище або нік.`);
+            }
+
+            players[key] = {
+                name: name,
+                wishlist: wishlist.slice(0, 10),
+                order: Object.keys(players).length,
+                target_key: null,
+                claimed: false
+            };
+
+            const keys = Object.keys(players);
+            if (keys.length === MAX_PLAYERS && !state.pairs_generated) {
+                for (let i = keys.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [keys[i], keys[j]] = [keys[j], keys[i]];
+                }
+                for (let i = 0; i < keys.length; i++) {
+                    players[keys[i]].target_key = keys[(i + 1) % keys.length];
+                }
+                state.pairs_generated = true;
+            }
+
+            state.players = players;
+            await saveFirebaseState(state);
+
+            localStorage.removeItem(DRAFT_KEY);
+            myRegisteredName = name;
+            localStorage.setItem('santa_my_name', myRegisteredName);
+            pollStatus();
+        } catch (err) {
+            errBox.textContent = err.message || "Помилка збереження у Firebase";
             errBox.classList.remove('hidden');
-            return;
+        } finally {
+            submitBtn.disabled = false;
         }
-
-        // Очищаємо чернетку і запам'ятовуємо, що цей гравець уже фіналізував список
-        localStorage.removeItem(DRAFT_KEY);
-        myRegisteredName = data.name;
-        localStorage.setItem('santa_my_name', myRegisteredName);
-        pollStatus();
     }
 
     async function pollStatus() {
         if (hasFinishedDraw) return;
 
-        const res = await fetch('/api/status');
-        const data = await res.json();
-        allPlayerNames = data.players.map(p => p.name);
+        try {
+            const state = await loadFirebaseState();
+            const playersObj = state.players || {};
+            const ordered = Object.values(playersObj).sort((a, b) => a.order - b.order);
+            allPlayerNames = ordered.map(p => p.name);
 
-        // Якщо сервер перезапускали (гра скинулась на 0), а в браузері лишилось старе ім'я — чистимо його
-        if (data.registeredCount === 0 && myRegisteredName) {
-            myRegisteredName = "";
-            localStorage.removeItem('santa_my_name');
-        }
-
-        if (!data.allReady) {
-            if (myRegisteredName && data.players.some(p => p.name.toLowerCase() === myRegisteredName.toLowerCase())) {
-                showOnly('view-waiting');
-                document.getElementById('waitingText').textContent =
-                    `Записалось: ${data.registeredCount} з ${data.maxPlayers}. Чекаємо ще на ${data.maxPlayers - data.registeredCount}...`;
-
-                const pills = document.getElementById('registeredPills');
-                pills.innerHTML = data.players.map(p => `<span class="pill">✓ ${p.name}</span>`).join('');
-            } else {
-                showOnly('view-register');
+            if (ordered.length === 0 && myRegisteredName) {
+                myRegisteredName = "";
+                localStorage.removeItem('santa_my_name');
             }
-            return;
-        }
 
-        if (document.getElementById('view-roulette').classList.contains('hidden')) {
-            showOnly('view-draw');
-            renderPlayerButtons(data.players);
-        }
+            if (ordered.length < MAX_PLAYERS) {
+                if (myRegisteredName && ordered.some(p => p.name.toLowerCase() === myRegisteredName.toLowerCase())) {
+                    showOnly('view-waiting');
+                    document.getElementById('waitingText').textContent =
+                        `Записалось: ${ordered.length} з ${MAX_PLAYERS}. Чекаємо ще на ${MAX_PLAYERS - ordered.length}...`;
+
+                    const pills = document.getElementById('registeredPills');
+                    pills.innerHTML = ordered.map(p => `<span class="pill">✓ ${p.name}</span>`).join('');
+                } else {
+                    showOnly('view-register');
+                }
+                return;
+            }
+
+            if (document.getElementById('view-roulette').classList.contains('hidden')) {
+                showOnly('view-draw');
+                renderPlayerButtons(ordered);
+            }
+        } catch (e) {}
     }
 
     function renderPlayerButtons(players) {
@@ -691,38 +729,51 @@
         if (!selectedDrawName) return;
 
         const errBox = document.getElementById('drawError');
+        const spinBtn = document.getElementById('spinBtn');
         errBox.classList.add('hidden');
+        spinBtn.disabled = true;
 
-        const res = await fetch('/api/draw', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: selectedDrawName })
-        });
+        try {
+            const state = await loadFirebaseState();
+            if (!state.pairs_generated) throw new Error("Ще не всі 4 учасники заповнили вішлісти!");
 
-        const data = await res.json();
-        if (!res.ok) {
-            errBox.textContent = data.detail || data.error || "Помилка жеребкування";
+            const key = selectedDrawName.trim().toLowerCase();
+            const record = state.players[key];
+            if (!record) throw new Error("Учасника не знайдено.");
+            if (record.claimed) throw new Error(`Для імені «${record.name}» вже витягнули підопічного!`);
+
+            record.claimed = true;
+            await saveFirebaseState(state);
+
+            const target = state.players[record.target_key];
+            const drawResult = {
+                name: record.name,
+                target: target.name,
+                wishlist: target.wishlist || []
+            };
+
+            hasFinishedDraw = true;
+            showOnly('view-roulette');
+
+            const rouletteEl = document.getElementById('rouletteName');
+            const candidates = allPlayerNames.filter(n => n !== drawResult.name);
+            let step = 0;
+
+            const spinInterval = setInterval(() => {
+                rouletteEl.textContent = candidates[step % candidates.length];
+                step++;
+            }, 110);
+
+            setTimeout(() => {
+                clearInterval(spinInterval);
+                showFinalResult(drawResult);
+            }, 2600);
+        } catch (err) {
+            errBox.textContent = err.message || "Помилка жеребкування";
             errBox.classList.remove('hidden');
+            spinBtn.disabled = false;
             pollStatus();
-            return;
         }
-
-        hasFinishedDraw = true;
-        showOnly('view-roulette');
-
-        const rouletteEl = document.getElementById('rouletteName');
-        const candidates = allPlayerNames.filter(n => n !== data.name);
-        let step = 0;
-
-        const spinInterval = setInterval(() => {
-            rouletteEl.textContent = candidates[step % candidates.length];
-            step++;
-        }, 110);
-
-        setTimeout(() => {
-            clearInterval(spinInterval);
-            showFinalResult(data);
-        }, 2600);
     }
 
     function showFinalResult(data) {
